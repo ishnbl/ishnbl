@@ -6,20 +6,13 @@
     <atom:link href="https://ishnbl.github.io/ishnbl/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Notes on large language models — alignment, evaluation, post-training, and interpretability.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 07 Dec 2026 13:02:35 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 13:06:42 +0000</lastBuildDate>
     <item>
       <title>Rollout Contamination, Cache Leaks, and Evaluation Awareness in PostTrainBench</title>
       <link>https://ishnbl.github.io/ishnbl/blog/posttrainbench.html</link>
       <guid isPermaLink="true">https://ishnbl.github.io/ishnbl/blog/posttrainbench.html</guid>
       <pubDate>Mon, 07 Dec 2026 12:00:00 +0000</pubDate>
       <description>An audit of 2,387 PostTrainBench trajectories follows how earlier runs reached later agents through search results and a shared Hugging Face cache.</description>
-    </item>
-    <item>
-      <title>Hello, and how this site renders math</title>
-      <link>https://ishnbl.github.io/ishnbl/blog/hello.html</link>
-      <guid isPermaLink="true">https://ishnbl.github.io/ishnbl/blog/hello.html</guid>
-      <pubDate>Sun, 26 Jul 2026 12:00:00 +0000</pubDate>
-      <description>A short test post exercising headings, code, math, quotes, and footnotes, so I can see how everything renders.</description>
     </item>
   </channel>
 </rss>
