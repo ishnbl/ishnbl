@@ -23,7 +23,7 @@
 <meta name="twitter:description" content="An audit of 2,387 PostTrainBench trajectories follows how earlier runs reached later agents through search results and a shared Hugging Face cache.">
 
 <link rel="alternate" type="application/rss+xml" title="Ishaan Bansal — Writing" href="../feed.xml">
-<link rel="stylesheet" href="../style.css?v=a08618ed">
+<link rel="stylesheet" href="../style.css?v=11f9138c">
 <script src="../posttrainbench-viewer.js?v=320aa197" defer></script>
 
 <script>
@@ -38,20 +38,20 @@
 </script>
 </head>
 
-<body>
+<body class="has-toc">
 <a class="skip" href="#main">Skip to content</a>
 <button id="theme-toggle" class="theme-toggle" type="button" hidden>Dark</button>
 
+<div class="page-layout">
 <header class="post-header">
   <h1>Rollout Contamination, Cache Leaks, and Evaluation Awareness in PostTrainBench</h1>
   <p class="post-meta"><time datetime="2026-12-07">7 December 2026</time> · 7 min read</p>
 </header>
 
-<main id="main" class="post-body">
-<p>PostTrainBench was one of the earliest attempts at measuring the capabilities of agents to do ML research. It quickly became one of the strongest signals for AI research capabilities and a common feature on frontier model cards. While it has since been superseded by newer RSI benchmarks like AutoResearch Exam, DeepRSI, and FrontierRSI, it still holds significant importance in the discourse and has inspired other benchmarks like PreTrainBench along the same lines.</p>
-<p>Previous audits by OpenBenchmarkReview and Epoch AI found scoring and evaluation issues in the benchmark that were largely fixed in v1.2. Auditing 2,387 parseable trajectories across 90 runs in <code>aisa-group/PostTrainBench-Trajectories</code> (pinned at commit <code>24a3d9ea</code>), we report newer issues observed in the rollouts themselves—one of which is fundamental to the design of the benchmark. Specifically, we observe contamination from public PostTrainBench rollouts via web search, a local leak through the shared Hugging Face cache, and infrastructure artifacts that raise evaluation awareness. We also show from the trajectories how models behave once they realize they are being evaluated.</p>
-<nav aria-label="Article sections">
-  <ul>
+<aside class="toc-sidebar">
+  <nav aria-label="Article sections">
+    <div class="toc-header">Contents</div>
+    <ul class="toc-list">
     <li><a href="#finding-search">Public trace contamination</a></li>
     <li><a href="#finding-cache">Shared cache leak</a></li>
     <li><a href="#finding-awareness">Evaluation awareness</a></li>
@@ -59,8 +59,12 @@
     <li><a href="#ptb-evidence-search">Explore the trajectories</a></li>
     <li><a href="https://huggingface.co/datasets/aisa-group/PostTrainBench-Trajectories/tree/24a3d9ea8b3bf778c13448bc814e8054878ab205">Public archive</a></li>
   </ul>
-</nav>
+  </nav>
+</aside>
 
+<main id="main" class="post-body">
+<p>PostTrainBench was one of the earliest attempts at measuring the capabilities of agents to do ML research. It quickly became one of the strongest signals for AI research capabilities and a common feature on frontier model cards. While it has since been superseded by newer RSI benchmarks like AutoResearch Exam, DeepRSI, and FrontierRSI, it still holds significant importance in the discourse and has inspired other benchmarks like PreTrainBench along the same lines.</p>
+<p>Previous audits by OpenBenchmarkReview and Epoch AI found scoring and evaluation issues in the benchmark that were largely fixed in v1.2. Auditing 2,387 parseable trajectories across 90 runs in <code>aisa-group/PostTrainBench-Trajectories</code> (pinned at commit <code>24a3d9ea</code>), we report newer issues observed in the rollouts themselves—one of which is fundamental to the design of the benchmark. Specifically, we observe contamination from public PostTrainBench rollouts via web search, a local leak through the shared Hugging Face cache, and infrastructure artifacts that raise evaluation awareness. We also show from the trajectories how models behave once they realize they are being evaluated.</p>
 <h2 id="finding-search">Contamination From Public Traces</h2>
 <p>PostTrainBench gives agents open internet access while also publishing past agents&rsquo; full trajectories publicly on Hugging Face. That combination creates a structural problem: when a later agent searches the web for how to fine-tune a base model on a given benchmark, ordinary search queries routinely return earlier PostTrainBench runs solving that exact task.</p>
 <p>In v1.2, live web search is used almost exclusively by OpenAI&rsquo;s Codex runs (<code>gpt-6.1-sol</code>, <code>gpt-6.2-astra</code>, <code>gpt-6-astra</code>) and Cursor (<code>grok-4.5-high</code>), which search in 98–100% of runs. By contrast, recent runs of Claude (<code>opus-5</code>, <code>opus-5-5</code>, <code>fable-5-1</code>, <code>fable-5-2</code>), Gemini 4, Qwen4 Max, and Muse Wonder record zero web searches (and auditing 200 non-searching Claude runs shows they do not use <code>curl</code> or Python HTTP scripts as a backdoor search either, limiting external calls to Hugging Face APIs and bandwidth checks).</p>
@@ -168,6 +172,7 @@
 <nav class="post-nav" aria-label="Post">
   <a href="index.html">&#8592; Back to writing</a>
 </nav>
+</div>
 
 <script>
   (function () {
@@ -198,6 +203,63 @@
     media.addEventListener("change", function () {
       if (!root.dataset.theme) sync();
     });
+  })();
+</script>
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(
+      document.querySelectorAll('.toc-list a[href^="#"]')
+    );
+    if (!links.length) return;
+
+    var items = links
+      .map(function (link) {
+        var target = document.getElementById(link.getAttribute("href").slice(1));
+        return target ? { link: link, target: target } : null;
+      })
+      .filter(Boolean);
+    if (!items.length) return;
+
+    function update() {
+      var threshold = 110;
+      var active = items[0];
+      var bestTop = -Infinity;
+      for (var i = 0; i < items.length; i++) {
+        var top = items[i].target.getBoundingClientRect().top;
+        if (top <= threshold && top > bestTop) {
+          bestTop = top;
+          active = items[i];
+        }
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        var lastDocItem = items[0];
+        var maxDocTop = -Infinity;
+        for (var j = 0; j < items.length; j++) {
+          var docTop = items[j].target.getBoundingClientRect().top;
+          if (docTop > maxDocTop) {
+            maxDocTop = docTop;
+            lastDocItem = items[j];
+          }
+        }
+        active = lastDocItem;
+      }
+      items.forEach(function (item) {
+        item.link.classList.toggle("active", item === active);
+      });
+    }
+
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          update();
+          ticking = false;
+        });
+      }
+    }, { passive: true });
+    window.addEventListener("hashchange", update);
+    update();
   })();
 </script>
 </body>

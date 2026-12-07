@@ -377,6 +377,64 @@ THEME_SCRIPT = """<script>
   })();
 </script>"""
 
+TOC_SCRIPT = """<script>
+  (function () {
+    var links = Array.prototype.slice.call(
+      document.querySelectorAll('.toc-list a[href^="#"]')
+    );
+    if (!links.length) return;
+
+    var items = links
+      .map(function (link) {
+        var target = document.getElementById(link.getAttribute("href").slice(1));
+        return target ? { link: link, target: target } : null;
+      })
+      .filter(Boolean);
+    if (!items.length) return;
+
+    function update() {
+      var threshold = 110;
+      var active = items[0];
+      var bestTop = -Infinity;
+      for (var i = 0; i < items.length; i++) {
+        var top = items[i].target.getBoundingClientRect().top;
+        if (top <= threshold && top > bestTop) {
+          bestTop = top;
+          active = items[i];
+        }
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        var lastDocItem = items[0];
+        var maxDocTop = -Infinity;
+        for (var j = 0; j < items.length; j++) {
+          var docTop = items[j].target.getBoundingClientRect().top;
+          if (docTop > maxDocTop) {
+            maxDocTop = docTop;
+            lastDocItem = items[j];
+          }
+        }
+        active = lastDocItem;
+      }
+      items.forEach(function (item) {
+        item.link.classList.toggle("active", item === active);
+      });
+    }
+
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          update();
+          ticking = false;
+        });
+      }
+    }, { passive: true });
+    window.addEventListener("hashchange", update);
+    update();
+  })();
+</script>"""
+
 PAGE = """<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -389,13 +447,13 @@ PAGE = """<!DOCTYPE html>
 <link rel="stylesheet" href="{css}">
 {extra_head}{theme_head}</head>
 
-<body>
+<body{body_attr}>
 <a class="skip" href="#main">Skip to content</a>
 <button id="theme-toggle" class="theme-toggle" type="button" hidden>Dark</button>
 
 {content}
 
-{theme_script}
+{theme_script}{extra_script}
 </body>
 </html>
 """
@@ -414,7 +472,15 @@ def asset_href(rel: str, prefix: str = "") -> str:
     return f"{prefix}{rel}"
 
 
-def write_page(path: Path, *, meta: str, extra_head: str, content: str) -> None:
+def write_page(
+    path: Path,
+    *,
+    meta: str,
+    extra_head: str,
+    content: str,
+    body_class: str = "",
+    extra_script: str = "",
+) -> None:
     path.write_text(
         PAGE.format(
             lang=LANG,
@@ -424,7 +490,9 @@ def write_page(path: Path, *, meta: str, extra_head: str, content: str) -> None:
             css=asset_href("style.css", "../"),
             extra_head=(extra_head + "\n") if extra_head else "",
             theme_head=THEME_HEAD,
+            body_attr=f' class="{body_class}"' if body_class else "",
             theme_script=THEME_SCRIPT,
+            extra_script=("\n" + extra_script) if extra_script else "",
             content=content,
         ),
         encoding="utf-8",
@@ -467,6 +535,32 @@ def insert_posttrainbench_evidence(post: dict, body: str) -> str:
     return body
 
 
+ARTICLE_NAV_RE = re.compile(
+    r'<nav\b[^>]*aria-label=["\']Article sections["\'][^>]*>\s*(<ul\b[^>]*>.*?</ul>)\s*</nav>\s*',
+    re.DOTALL,
+)
+H2_HEADING_RE = re.compile(r'<h2\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', re.DOTALL)
+
+
+def extract_article_toc(body: str) -> tuple[str, str]:
+    """Pull an explicit article-sections <nav> (or auto-build from <h2>s) for the left sidebar."""
+    match = ARTICLE_NAV_RE.search(body)
+    if match:
+        ul_html = re.sub(r'^<ul\b[^>]*>', '<ul class="toc-list">', match.group(1), count=1)
+        cleaned = body[: match.start()] + body[match.end() :]
+        return cleaned.strip(), ul_html
+
+    headings = H2_HEADING_RE.findall(body)
+    if len(headings) >= 2:
+        items = []
+        for hid, raw_text in headings:
+            label = html.escape(re.sub(r'<[^>]+>', '', raw_text).strip())
+            items.append(f'    <li><a href="#{hid}">{label}</a></li>')
+        return body, '<ul class="toc-list">\n' + "\n".join(items) + "\n  </ul>"
+
+    return body, ""
+
+
 def build_post(post: dict) -> None:
     body, has_math, needs_js = render_body(post)
     head = [katex_head(needs_js)] if has_math else []
@@ -474,21 +568,45 @@ def build_post(post: dict) -> None:
         body = insert_posttrainbench_evidence(post, body)
         head.append(f'<script src="{asset_href("posttrainbench-viewer.js", "../")}" defer></script>')
 
+    body, toc_list = extract_article_toc(body)
+
     url = f"{SITE_URL}/blog/{post['slug']}.html"
     description = post["description"] or SITE_DESCRIPTION
 
-    content = f"""<header class="post-header">
+    header_html = f"""<header class="post-header">
   <h1>{html.escape(post['title'])}</h1>
   <p class="post-meta"><time datetime="{post['date'].isoformat()}">{long_date(post['date'])}</time> · {post['minutes']} min read</p>
-</header>
+</header>"""
 
-<main id="main" class="post-body">
+    main_html = f"""<main id="main" class="post-body">
 {body}
-</main>
+</main>"""
 
-<nav class="post-nav" aria-label="Post">
+    nav_html = """<nav class="post-nav" aria-label="Post">
   <a href="index.html">&#8592; Back to writing</a>
 </nav>"""
+
+    if toc_list:
+        content = f"""<div class="page-layout">
+{header_html}
+
+<aside class="toc-sidebar">
+  <nav aria-label="Article sections">
+    <div class="toc-header">Contents</div>
+    {toc_list}
+  </nav>
+</aside>
+
+{main_html}
+
+{nav_html}
+</div>"""
+        body_class = "has-toc"
+        extra_script = TOC_SCRIPT
+    else:
+        content = f"{header_html}\n\n{main_html}\n\n{nav_html}"
+        body_class = ""
+        extra_script = ""
 
     write_page(
         BLOG_DIR / f"{post['slug']}.html",
@@ -501,6 +619,8 @@ def build_post(post: dict) -> None:
         ),
         extra_head="\n".join(head),
         content=content,
+        body_class=body_class,
+        extra_script=extra_script,
     )
 
 

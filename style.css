@@ -456,38 +456,119 @@ a:focus-visible {
 .post-body h2:target,
 .post-body h3:target,
 .post-body [data-finding]:target {
-  background-color: var(--highlight-bg);
+  background-color: var(--mark);
 }
 
-/* Compact inline section navigation bar */
-.post-body > nav {
-  margin: 1.4rem 0 1.75rem;
-  padding: 0.65rem 0.85rem;
-  background: var(--code-bg);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
+/* ---------------------------------------------------------------
+   Left-hand sidebar index (Jon Barron paper TOC style)
+   - >= 1080px: sticky index on the left of the centered 768px post
+   - < 1080px:  compact vertical contents list below the post header
+   --------------------------------------------------------------- */
+
+.toc-sidebar {
+  margin: 0 0 1.75rem;
+  font-family: var(--font-sans);
   font-size: 14px;
+  line-height: 1.4;
 }
 
-.post-body > nav ul {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0;
-  margin: 0;
-  padding: 0;
-}
-
-.post-body > nav li {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-}
-
-.post-body > nav li + li::before {
-  content: "/";
+.toc-header {
+  font-weight: 700;
+  font-size: 14px;
   color: var(--muted);
-  margin: 0 0.55em;
+  margin-bottom: 8px;
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-left: 1px solid var(--rule);
+}
+
+.toc-list li {
+  margin: 0;
+}
+
+.toc-list a {
+  display: block;
+  padding: 4px 0 4px 12px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  margin-left: -1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.toc-list a.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+
+.toc-list a:hover,
+.toc-list a:focus {
+  color: var(--accent-hover);
+  border-left-color: var(--accent-hover);
+}
+
+@media (min-width: 1080px) {
+  body.has-toc {
+    max-width: none;
+    padding: 0;
+  }
+
+  body.has-toc .theme-toggle {
+    top: 2.75rem;
+    right: 1.75rem;
+  }
+
+  body.has-toc .post-header h1 {
+    padding-right: 0;
+  }
+
+  .page-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 768px) minmax(0, 1fr);
+    padding: 2.75rem 24px 5rem;
+  }
+
+  .page-layout > .post-header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .page-layout > .toc-sidebar {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    justify-self: end;
+    align-self: start;
+    position: sticky;
+    top: 2.5rem;
+    width: min(100%, 248px);
+    padding-right: 32px;
+    margin: 0;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .page-layout > .toc-sidebar .toc-header,
+  .page-layout > .toc-sidebar .toc-list {
+    max-width: 216px;
+  }
+
+  .page-layout > .post-body {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  .page-layout > .post-nav {
+    grid-column: 2;
+    grid-row: 3;
+  }
 }
 
 .post-body ul, .post-body ol {
@@ -688,7 +769,7 @@ sup[id^="fnref"] a, .footnote-ref, .footnote-backref {
 @media print {
   body { max-width: none; padding: 0; font-size: 11pt; color: #000; background: #fff; }
   a { color: #000; text-decoration: underline; }
-  .contact, .post-nav, .skip, .theme-toggle { display: none; }
+  .contact, .post-nav, .skip, .theme-toggle, .toc-sidebar { display: none; }
 }
 
 /* ---------------------------------------------------------------
