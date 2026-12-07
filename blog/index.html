@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Writing — Ishaan Bansal</title>
+<meta name="description" content="Notes on large language models — alignment, evaluation, post-training, and interpretability.">
+<meta name="author" content="Ishaan Bansal">
+<link rel="canonical" href="https://ishnbl.github.io/ishnbl/blog/">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Writing — Ishaan Bansal">
+<meta property="og:description" content="Notes on large language models — alignment, evaluation, post-training, and interpretability.">
+<meta property="og:url" content="https://ishnbl.github.io/ishnbl/blog/">
+<meta property="og:site_name" content="Ishaan Bansal">
+<meta property="og:locale" content="en_US">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Writing — Ishaan Bansal">
+<meta name="twitter:description" content="Notes on large language models — alignment, evaluation, post-training, and interpretability.">
+
+<link rel="alternate" type="application/rss+xml" title="Ishaan Bansal — Writing" href="../feed.xml">
+<link rel="stylesheet" href="../style.css">
+
+<script>
+  /* Apply a saved theme before the first paint, so there's no flash of the
+     wrong one. Without a saved choice the CSS follows the OS setting. */
+  try {
+    var saved = localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.dataset.theme = saved;
+    }
+  } catch (e) {}
+</script>
+</head>
+
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<button id="theme-toggle" class="theme-toggle" type="button" hidden>Dark</button>
+
+<header class="site-header">
+  <h1>Writing</h1>
+  <p class="role">Notes and posts. <a href="../index.html">Back to Ishaan Bansal</a> · <a href="../feed.xml">RSS</a></p>
+</header>
+
+<main id="main">
+  <ul class="list">
+      <li>
+        <article class="post-item">
+          <h2><a href="posttrainbench.html">Rollout Contamination, Cache Leaks, and Evaluation Awareness in PostTrainBench</a></h2>
+          <p><time class="date" datetime="2026-12-07">7 December 2026</time> — An audit of 2,387 PostTrainBench trajectories follows how earlier runs reached later agents through search results and a shared Hugging Face cache.</p>
+        </article>
+      </li>
+      <li>
+        <article class="post-item">
+          <h2><a href="hello.html">Hello, and how this site renders math</a></h2>
+          <p><time class="date" datetime="2026-07-26">26 July 2026</time> — A short test post exercising headings, code, math, quotes, and footnotes, so I can see how everything renders.</p>
+        </article>
+      </li>
+  </ul>
+</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var button = document.getElementById("theme-toggle");
+    var media = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function isDark() {
+      return root.dataset.theme ? root.dataset.theme === "dark" : media.matches;
+    }
+
+    function sync() {
+      var dark = isDark();
+      button.textContent = dark ? "Light" : "Dark";
+      button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    }
+
+    button.hidden = false;
+    sync();
+
+    button.addEventListener("click", function () {
+      root.dataset.theme = isDark() ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+      sync();
+    });
+
+    /* Keep following the OS as long as the reader hasn't chosen for themselves. */
+    media.addEventListener("change", function () {
+      if (!root.dataset.theme) sync();
+    });
+  })();
+</script>
+</body>
+</html>
