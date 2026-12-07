@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import html
 import json
 import math
@@ -404,6 +405,15 @@ def long_date(date: dt.date) -> str:
     return f"{date.day} {date:%B %Y}"
 
 
+def asset_href(rel: str, prefix: str = "") -> str:
+    """Return an asset path with a short content hash to bust CDN/browser caches."""
+    target = ROOT / rel
+    if target.is_file():
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()[:8]
+        return f"{prefix}{rel}?v={digest}"
+    return f"{prefix}{rel}"
+
+
 def write_page(path: Path, *, meta: str, extra_head: str, content: str) -> None:
     path.write_text(
         PAGE.format(
@@ -411,7 +421,7 @@ def write_page(path: Path, *, meta: str, extra_head: str, content: str) -> None:
             meta=meta,
             feed_title=html.escape(f"{SITE_TITLE} — Writing", quote=True),
             feed_href="../feed.xml",
-            css="../style.css",
+            css=asset_href("style.css", "../"),
             extra_head=(extra_head + "\n") if extra_head else "",
             theme_head=THEME_HEAD,
             theme_script=THEME_SCRIPT,
@@ -462,7 +472,7 @@ def build_post(post: dict) -> None:
     head = [katex_head(needs_js)] if has_math else []
     if post["slug"] == "posttrainbench":
         body = insert_posttrainbench_evidence(post, body)
-        head.append('<script src="../posttrainbench-viewer.js" defer></script>')
+        head.append(f'<script src="{asset_href("posttrainbench-viewer.js", "../")}" defer></script>')
 
     url = f"{SITE_URL}/blog/{post['slug']}.html"
     description = post["description"] or SITE_DESCRIPTION
@@ -587,9 +597,16 @@ def update_index(posts: list[dict]) -> None:
     if not count:
         print("  ! index.html: RECENT-POSTS markers not found, left alone", file=sys.stderr)
         return
+    css_href = asset_href("style.css")
+    updated = re.sub(
+        r'(<link rel="stylesheet" href=")style\.css(?:\?v=[0-9a-f]+)?(">)',
+        lambda m: f"{m.group(1)}{css_href}{m.group(2)}",
+        updated,
+        count=1,
+    )
     if updated != original:
         INDEX_HTML.write_text(updated, encoding="utf-8")
-        print("  index.html (Writing section)")
+        print("  index.html (Writing section & stylesheet version)")
 
 
 # --------------------------------------------------------------------------
